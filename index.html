@@ -287,7 +287,7 @@ details.milou-secondary .panel{margin:10px 0 0}
 </div>
 <div id="photoPreview" class="photos"></div>
       <div class="note-row" style="margin-top:12px"><div class="field"><label>Note libre</label><textarea id="rawText" placeholder="Gap fille 6 ans hoodie bleu très bon état 14$ petite trace manche bac A3"></textarea></div><button id="micBtn" class="mic" title="Dicter">🎙️</button></div>
-      <div class="actions"><button id="analyzeBtn" class="btn green">✨ Analyser</button></div><p class="caption">Astuce : photographie aussi l’étiquette intérieure pour identifier correctement la marque et la taille. Sinon, ces champs resteront vides.</p>
+      <div class="actions"><button id="analyzeBtn" class="btn green">✨ Analyser</button><button id="lensBtn" type="button" class="btn ghost">🔍 Google Lens</button></div><p class="caption">Astuce : photographie aussi l’étiquette intérieure pour identifier correctement la marque et la taille. Sinon, ces champs resteront vides.</p>
       <div id="analysisMsg"></div>
     </div></div>
 
@@ -295,7 +295,7 @@ details.milou-secondary .panel{margin:10px 0 0}
       <div class="field full"><label for="articleDestination">Attribuer cet article à</label><select id="articleDestination"></select><small id="articleDestinationHelp" class="caption">Choisis un dépôt, un consignateur sans dépôt ou le stock boutique.</small></div>
       <div class="field full"><label>Titre</label><input id="fTitle"></div>
       <div class="field"><label>Marque</label><input id="fBrand"></div>
-      <div class="field"><label>Type</label><select id="fCategory"><option>T-shirt</option><option>Chandail</option><option>Pantalon</option><option>Robe</option><option>Manteau</option><option>Pyjama</option><option>Ensemble</option><option>Chaussures</option><option>Accessoire</option><option>Autre</option></select></div>
+      <div class="field"><label>Type</label><select id="fCategory"><option value="">— Choisir —</option><option>T-shirt</option><option>Chandail</option><option>Haut manches longues</option><option>Débardeur</option><option>Polo</option><option>Chemise</option><option>Chemisier</option><option>Tunique</option><option>Pull en maille</option><option>Cardigan</option><option>Sweat à capuche</option><option>Sweat sans capuche</option><option>Veste</option><option>Gilet sans manches</option><option>Pantalon</option><option>Jean</option><option>Legging</option><option>Jogging</option><option>Short</option><option>Jupe</option><option>Robe</option><option>Salopette</option><option>Manteau</option><option>Imperméable</option><option>Combinaison neige</option><option>Pyjama</option><option>Cache-couche</option><option>Barboteuse</option><option>Combinaison bébé</option><option>Ensemble</option><option>Maillot de bain</option><option>Chaussures</option><option>Bottes</option><option>Sandales</option><option>Accessoire</option><option>Autre</option></select></div>
       <div class="field"><label>Taille</label><input id="fSize"></div>
       <div class="field"><label>État</label><select id="fCondition"><option value="">—</option><option>Comme neuf</option><option>Excellent état</option><option>Très bon état</option><option>Bon état</option></select></div>
       <div class="field"><label>Prix de vente ($)</label><input id="fPrice" type="number" min="0" step=".01" inputmode="decimal"><small class="caption">Prix proposé modifiable — valide-le avant d’enregistrer.</small></div>
@@ -2071,6 +2071,19 @@ $("cameraShutter").onclick=async()=>{
 async function imageDataUrl(file){if(!/^image\/(jpeg|png|webp)$/i.test(file.type))return null;return await new Promise(resolve=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const max=1400,s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL("image/jpeg",.8))};img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};img.src=url})}
 let milouLatestPriceReference=null;
 $("fPrice").addEventListener("input",()=>{$("fPrice").dataset.userEdited="yes"});
+$("lensBtn").onclick=()=>{
+ if(!photos.length){toast("Ajoute d’abord une photo de l’article.");return;}
+ const modal=document.createElement("div");modal.className="modal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
+ modal.innerHTML='<div class="modal-box" style="max-width:520px"><div class="modal-head"><h2>Recherche par photo</h2></div><p>Choisis une photo du vêtement, puis partage-la si Google est proposé, ou enregistre-la et sélectionne-la dans Google Lens. La photo n’est pas publiée par Milou.</p><div class="field"><label for="lensPhotoSelect">Photo</label><select id="lensPhotoSelect">'+photos.map((p,i)=>'<option value="'+i+'">Photo '+(i+1)+'</option>').join("")+'</select></div><div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" id="lensShare">Partager / enregistrer la photo</button><a class="btn primary" href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Ouvrir Google Lens</a><button type="button" class="btn ghost" id="lensClose">Fermer</button></div><p id="lensHelp" class="caption" role="status">Sur iPad : ouvre Google ou Chrome, appuie sur l’icône Lens et sélectionne la photo.</p></div>';
+ document.body.appendChild(modal);
+ modal.querySelector("#lensClose").onclick=()=>modal.remove();
+ modal.querySelector("#lensShare").onclick=async()=>{
+  const f=photos[Number(modal.querySelector("#lensPhotoSelect").value)];if(!f)return;
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return;}catch(e){if(e.name==="AbortError")return;}}
+  const url=URL.createObjectURL(f);const a=document.createElement("a");a.href=url;a.download=f.name||"article.jpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  modal.querySelector("#lensHelp").textContent="Photo enregistrée dans les téléchargements selon ton navigateur. Ouvre Lens et choisis cette image.";
+ };
+};
 function safeMarketplaceUrl(url){
  try{const u=new URL(url);return u.protocol==="https:"&&["ebay.ca","www.ebay.ca","ebay.com","www.ebay.com","poshmark.ca","www.poshmark.ca"].includes(u.hostname)?u.href:null}catch{return null}
 }
@@ -2094,10 +2107,12 @@ function showPriceAdvice(reference,answer){
 }
 $("marketPriceLookup").onclick=async()=>{
  const btn=$("marketPriceLookup");
- const item={title:$("fTitle").value.trim(),category:$("fCategory").value,brand:$("fBrand").value.trim(),size:$("fSize").value.trim()};
+ const item={title:$("fTitle").value.trim(),category:$("fCategory").value,brand:$("fBrand").value.trim(),size:$("fSize").value.trim(),condition:$("fCondition").value};
  if(!item.category||item.category==="Autre"){
   $("marketPriceResults").textContent="Choisis le type du vêtement avant de comparer les annonces.";return;
  }
+ const q=[item.brand,item.category,item.size,"enfant"].filter(Boolean).join(" ");
+ const directLinks=[["eBay – articles vendus","https://www.ebay.ca/sch/i.html?_nkw="+encodeURIComponent(q)+"&LH_Sold=1&LH_Complete=1"],["eBay – annonces","https://www.ebay.ca/sch/i.html?_nkw="+encodeURIComponent(q)],["Poshmark","https://poshmark.ca/search?query="+encodeURIComponent(q)+"&type=listings"]].map(([label,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+'</a>').join(" · ");
  btn.disabled=true;btn.textContent="Recherche du marché…";
  $("marketPriceResults").textContent="Recherche d’annonces eBay et Poshmark en cours. Les prix indiqués seront des prix demandés, pas des ventes confirmées.";
  try{
@@ -2110,9 +2125,9 @@ $("marketPriceLookup").onclick=async()=>{
   $("marketPriceResults").innerHTML=listings.length?
    '<p class="caption">Annonces de seconde main : prix demandés en CAD, à vérifier sur le site. Ils ne représentent pas nécessairement des ventes réalisées.</p>'+rows:
    '<p class="caption">'+esc(data?.message||"Aucun prix externe vérifiable pour le moment.")+'</p>';
-  $("marketPriceResults").innerHTML+='<p class="caption" style="margin-top:8px">Consulter directement : '+links+'</p>';
+  $("marketPriceResults").innerHTML+='<p class="caption" style="margin-top:8px">Consulter directement : '+(links||directLinks)+'</p>';
  }catch(error){$("marketPriceResults").textContent="Recherche externe indisponible : "+String(error.message||error)+". Utilise la suggestion Milou ou compare manuellement.";}
- finally{btn.disabled=false;btn.textContent="Comparer sur eBay / Poshmark"}
+ finally{if(!$("marketPriceResults").querySelector("a"))$("marketPriceResults").innerHTML+="<p>"+directLinks+"</p>";btn.disabled=false;btn.textContent="Comparer sur eBay / Poshmark"}
 };
 $("analyzeBtn").onclick=async()=>{
  if(photoProcessing>0){toast("Attends une seconde, les photos sont encore en préparation");return}
@@ -2149,7 +2164,7 @@ function fillAnalysis(x){
    else $(id).value=val;
  });
  // A manually entered price or location is retained if the AI cannot verify it.
- if(x.sale_price!=null&&Number.isFinite(Number(x.sale_price))&&$("fPrice").dataset.userEdited!=="yes")$("fPrice").value=x.sale_price;
+ if($("fPrice").dataset.userEdited!=="yes")$("fPrice").value=x.sale_price!=null&&Number.isFinite(Number(x.sale_price))?x.sale_price:"";
  if(x.location_code)$("fLocation").value=x.location_code;
  if(Object.prototype.hasOwnProperty.call(x,"description_html")){
    $("fDescription").value=String(x.description_html||"")
@@ -4422,7 +4437,7 @@ $("payoutExact").onclick=()=>{
 };
 $("payoutPreview").onclick=preparePayoutStatement;
 $("payoutReload").onclick=async()=>{await refreshAll();toast("Finances actualisées")};
-function clearArticle(){milouLatestPriceReference=null;if($("priceAdviceText"))$("priceAdviceText").textContent="Ajoute une photo puis appuie sur Analyser. Milou comparera les articles similaires du stock.";if($("marketPriceResults"))$("marketPriceResults").textContent="";if($("fPrice"))$("fPrice").dataset.userEdited="";photos=[];photoProcessing=0;if($("photoProcessingStatus"))$("photoProcessingStatus").classList.add("hidden");if($("cameraThumbs"))$("cameraThumbs").innerHTML="";if($("cameraPhoto"))if($('galleryPhotos'))$('galleryPhotos').value='';$("photoPreview").innerHTML="";["rawText","fTitle","fBrand","fSize","fPrice","fLocation","fCommission","fColor","fMaterial","fCost","fDefects","fDescription"].forEach(id=>$(id).value="");$("fCategory").value="T-shirt";$("fCondition").value="";$("fSection").value="";$("fAge").value="";$("fSeason").value="Toute saison";$("analysisMode").textContent="Manuel";$("analysisMode").className="badge yellow";$("analysisMsg").innerHTML=""}
+function clearArticle(){milouLatestPriceReference=null;if($("priceAdviceText"))$("priceAdviceText").textContent="Ajoute une photo puis appuie sur Analyser. Milou comparera les articles similaires du stock.";if($("marketPriceResults"))$("marketPriceResults").textContent="";if($("fPrice"))$("fPrice").dataset.userEdited="";photos=[];photoProcessing=0;if($("photoProcessingStatus"))$("photoProcessingStatus").classList.add("hidden");if($("cameraThumbs"))$("cameraThumbs").innerHTML="";if($("cameraPhoto"))if($('galleryPhotos'))$('galleryPhotos').value='';$("photoPreview").innerHTML="";["rawText","fTitle","fBrand","fSize","fPrice","fLocation","fCommission","fColor","fMaterial","fCost","fDefects","fDescription"].forEach(id=>$(id).value="");$("fCategory").value="";$("fCondition").value="";$("fSection").value="";$("fAge").value="";$("fSeason").value="Toute saison";$("analysisMode").textContent="Manuel";$("analysisMode").className="badge yellow";$("analysisMsg").innerHTML=""}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.add("hidden"));document.querySelectorAll(".modal").forEach(m=>m.onclick=e=>{if(e.target===m)m.classList.add("hidden")});
 
 ["depositSearch","depositStatusFilter","depositConsignorFilter"].forEach(id=>{if($(id))$(id).oninput=renderDeposits});
